@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบจองรถ Hiab</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161923;
+    --surface2: #1e2535;
+    --border: #2a3347;
+    --accent: #f59e0b;
+    --accent2: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --forklift: #f59e0b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(245,158,11,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,158,11,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-icon {
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(135deg, var(--accent), #d97706);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    box-shadow: 0 0 24px rgba(245,158,11,0.3);
+    flex-shrink: 0;
+  }
+
+  .header-text h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .header-text p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .live-time {
+    margin-left: auto;
+    text-align: right;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .live-time .time {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .live-time .date {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+  }
+
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* Form */
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  label {
+    display: block;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  label span.req {
+    color: var(--accent);
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 16px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+  }
+
+  input::placeholder { color: var(--muted); }
+
+  /* Time row */
+  .time-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Button */
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #d97706);
+    color: #000;
+    margin-top: 6px;
+    box-shadow: 0 4px 16px rgba(245,158,11,0.25);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(245,158,11,0.35);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  /* Timeline */
+  .timeline-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .timeline-wrap {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .timeline {
+    position: relative;
+    height: 72px;
+    min-width: 600px;
+    background: var(--bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  /* vertical grid lines inside timeline */
+  .timeline-tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .timeline-tick.major {
+    opacity: 0.8;
+    background: var(--border);
+  }
+
+  /* Hour labels */
+  .hour-labels {
+    display: flex;
+    min-width: 600px;
+    padding: 0 0 2px 0;
+    margin-bottom: 2px;
+    position: relative;
+  }
+
+  .hour-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    text-align: left;
+    position: relative;
+    white-space: nowrap;
+    overflow: visible;
+    user-select: none;
+  }
+
+  /* tick mark under each labeled hour */
+  .hour-label:not(:empty)::before {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 4px;
+    background: var(--border);
+    margin-bottom: 2px;
+  }
+
+  /* Current time indicator */
+  #now-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--danger);
+    z-index: 10;
+    border-radius: 1px;
+  }
+
+  #now-line::after {
+    content: 'ตอนนี้';
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: var(--danger);
+    white-space: nowrap;
+    font-family: 'Sarabun', sans-serif;
+  }
+
+  /* Booking blocks */
+  .booking-block {
+    position: absolute;
+    top: 8px;
+    height: 56px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+
+  .booking-block:hover { filter: brightness(1.15); }
+
+  .booking-block .block-text {
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #000;
+  }
+
+  /* Booking list */
+  .booking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  .booking-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    transition: border-color 0.2s;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .booking-item:hover { border-color: var(--accent); }
+
+  .booking-color {
+    width: 5px;
+    height: 100%;
+    min-height: 52px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    align-self: stretch;
+  }
+
+  .booking-info { flex: 1; min-width: 0; }
+
+  .booking-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .booking-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .booking-time-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .time-pill {
+    background: rgba(245,158,11,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .date-pill {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .cancel-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Sarabun', sans-serif;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .cancel-btn:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: rgba(239,68,68,0.08);
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 32px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .empty-state .icon { font-size: 36px; margin-bottom: 10px; opacity: 0.4; }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.success { border-color: var(--success); color: var(--success); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* Badge */
+  .badge {
+    background: var(--accent);
+    color: #000;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  .forklift-count {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 10px;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .fork-options { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .fork-option {
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; padding: 8px 16px;
+    border-radius: 10px; border: 2px solid var(--border);
+    background: var(--bg); transition: all 0.2s; user-select: none;
+  }
+  .fork-option:hover { border-color: var(--accent); }
+  .fork-option input[type="radio"] { display: none; }
+
+  /* Checkbox style (square + tick) */
+  .fork-check {
+    width: 20px; height: 20px; border-radius: 5px;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+    background: transparent;
+  }
+  .fork-check::after {
+    content: '';
+    display: block;
+    width: 5px; height: 9px;
+    border: 2.5px solid transparent;
+    border-top: none; border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+    transition: border-color 0.15s;
+  }
+
+  /* 3T selected */
+  .fork-option.sel-3t { border-color: #f59e0b; background: rgba(245,158,11,0.1); }
+  .fork-option.sel-3t .fork-check { border-color: #f59e0b; background: #f59e0b; }
+  .fork-option.sel-3t .fork-check::after { border-color: #000; }
+
+  /* 5T selected */
+  .fork-option.sel-5t { border-color: #38bdf8; background: rgba(56,189,248,0.1); }
+  .fork-option.sel-5t .fork-check { border-color: #38bdf8; background: #38bdf8; }
+  .fork-option.sel-5t .fork-check::after { border-color: #000; }
+
+  .fork-label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .fork-tag-3t { font-size: 14px; padding: 4px 14px; border-radius: 10px; font-weight: 700; background: rgba(245,158,11,0.2); color: #f59e0b; }
+  .fork-tag-5t { font-size: 14px; padding: 4px 14px; border-radius: 10px; font-weight: 700; background: rgba(56,189,248,0.2); color: #38bdf8; }
+
+
+
+
+  /* ===== MOBILE (≤768px) ===== */
+  @media (max-width: 768px) {
+    html { font-size: 11px; }
+    .layout { grid-template-columns: 1fr; gap: 8px; }
+    .container { padding: 8px 8px 44px; }
+    header { margin-bottom: 10px; gap: 6px; padding-bottom: 8px; flex-wrap: nowrap; align-items: center; }
+    .header-icon { width: 38px !important; height: 28px !important; border-radius: 6px !important; flex-shrink: 0; }
+    .header-text h1 { font-size: 1.1rem; line-height: 1.2; }
+    .header-text p { display: none; }
+    #connStatus { font-size: 0.8rem !important; margin-right: 4px !important; }
+    .live-time { flex-shrink: 0; }
+    .live-time .time { font-size: 1rem; }
+    .live-time .date { font-size: 0.7rem; }
+    .card { padding: 9px 8px !important; border-radius: 10px !important; }
+    .card-title { font-size: 0.8rem !important; margin-bottom: 8px !important; }
+    .form-group { margin-bottom: 8px !important; }
+    label { font-size: 0.85rem !important; margin-bottom: 3px !important; }
+    input, select { padding: 7px 9px !important; font-size: 0.95rem !important; border-radius: 7px !important; }
+    .time-row { gap: 5px; }
+    .btn { padding: 9px !important; font-size: 0.95rem !important; border-radius: 8px !important; margin-top: 4px !important; }
+    .forklift-count { padding: 7px 8px !important; gap: 5px; flex-direction: column; align-items: flex-start; margin-bottom: 8px; }
+    .fork-options { gap: 6px; width: 100%; }
+    .fork-option { padding: 7px 10px !important; flex: 1; justify-content: center; border-radius: 7px !important; }
+    .fork-check { width: 14px !important; height: 14px !important; border-radius: 4px !important; }
+    .fork-label { font-size: 0.9rem !important; }
+    .fork-tag-3t, .fork-tag-5t { font-size: 1rem !important; padding: 3px 10px !important; }
+    .timeline-header { margin-bottom: 6px; }
+    .timeline { height: 42px !important; min-width: 100% !important; }
+    .hour-labels { min-width: 100% !important; }
+    .hour-label { font-size: 0.7rem !important; }
+    .booking-block { top: 4px !important; height: 34px !important; }
+    .block-text { font-size: 0.75rem !important; }
+    #now-line::after { font-size: 0.65rem !important; top: -13px !important; }
+    #todayLabel { font-size: 0.75rem !important; }
+    .booking-list { max-height: none !important; gap: 5px !important; margin-top: 5px !important; }
+    .booking-item { padding: 8px 9px !important; gap: 6px !important; border-radius: 8px !important; flex-wrap: nowrap; align-items: flex-start; }
+    .booking-color { min-height: 30px !important; width: 4px !important; }
+    .booking-name { font-size: 0.9rem !important; }
+    .booking-desc { font-size: 0.8rem !important; margin-bottom: 3px !important; }
+    .time-pill { font-size: 0.75rem !important; padding: 2px 6px !important; }
+    .date-pill { font-size: 0.75rem !important; padding: 2px 6px !important; }
+    .cancel-btn { padding: 4px 8px !important; font-size: 0.8rem !important; border-radius: 5px !important; }
+    .booking-time-row { gap: 3px; }
+    .booking-info { min-width: 0; }
+    #filterWrap { gap: 4px; margin-bottom: 6px !important; }
+    #filterWrap button { padding: 4px 9px !important; font-size: 0.8rem !important; border-radius: 14px !important; }
+    .badge { font-size: 0.75rem !important; padding: 1px 6px !important; }
+    #toast { font-size: 0.9rem !important; padding: 8px 14px !important; white-space: normal; text-align: center; max-width: 92vw; }
+    #forkLegend { gap: 8px; margin-top: 5px !important; font-size: 0.8rem !important; }
+  }
+
+  /* ===== PHONE (≤430px) ===== */
+  @media (max-width: 430px) {
+    html { font-size: 10px; }
+    .container { padding: 6px 8px 44px !important; }
+    .header-icon { width: 34px !important; height: 26px !important; }
+    .card { padding: 8px 7px !important; }
+  }
+
+  /* ===== SMALL PHONE (≤360px) ===== */
+  @media (max-width: 360px) {
+    html { font-size: 9px; }
+    .container { padding: 5px 6px 40px !important; }
+    .header-icon { width: 30px !important; height: 22px !important; }
+    #connStatus { font-size: 0.7rem !important; }
+    .card { padding: 7px 6px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-icon" style="padding:0;overflow:hidden;width:72px;height:52px;border-radius:12px;flex-shrink:0;">
+      <img src="data:image/png;base64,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" alt="Hiab" style="width:100%;height:100%;object-fit:cover;object-position:center center;border-radius:12px;">
+    </div>
+    <div class="header-text">
+      <h1>ระบบจองรถ Hiab</h1>
+      <p>Hiab Booking System</p>
+    </div>
+    <div id="connStatus" style="font-family:'IBM Plex Mono',monospace;color:var(--muted);margin-left:auto;margin-right:12px;display:flex;align-items:center;gap:4px;"></div>
+    <div class="live-time" style="margin-left:0">
+      <div class="time" id="clock">--:--</div>
+      <div class="date" id="dateDisplay">--</div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Left: Form -->
+    <div>
+      <div class="card">
+        <!-- Contact Banner -->
+        <div style="
+          background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(245,158,11,0.05));
+          border: 1.5px solid rgba(245,158,11,0.4);
+          border-radius: 12px;
+          padding: 12px 16px;
+          margin-bottom: 16px;
+          text-align: center;
+        ">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:0.5px;text-transform:uppercase;">ติดต่อคนขับรถ</div>
+          <a href="tel:0616198613" style="
+            font-size:22px;
+            font-weight:700;
+            color:var(--accent);
+            font-family:'IBM Plex Mono',monospace;
+            text-decoration:none;
+            letter-spacing:1px;
+            display:block;
+            text-shadow:0 0 20px rgba(245,158,11,0.3);
+          ">📞 061-619-8613</a>
+        </div>
+
+        <div class="forklift-count">
+          <div class="fork-options">
+            <label class="fork-option sel-3t" id="opt-3t"
+              onclick="selectFork('Hiab-3T')"
+              oncontextmenu="event.preventDefault();openUnavail('Hiab-3T')">
+              <input type="radio" name="forkID" value="Hiab-3T" checked>
+              <div class="fork-check"></div>
+              <span class="fork-tag-3t">Hiab 3T</span>
+            </label>
+            <label class="fork-option" id="opt-5t"
+              onclick="selectFork('Hiab-5T')"
+              oncontextmenu="event.preventDefault();openUnavail('Hiab-5T')">
+              <input type="radio" name="forkID" value="Hiab-5T">
+              <div class="fork-check"></div>
+              <span class="fork-tag-5t">Hiab 5T</span>
+            </label>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;width:100%;">💡 กดค้างที่รถเพื่อตั้งวันไม่พร้อม</div>
+        </div>
+
+        <div class="form-group">
+          <label>ชื่อ-หน่วยงาน <span class="req">*</span></label>
+          <input type="text" id="name" placeholder="กรอกชื่อ-หน่วยงาน">
+        </div>
+
+        <div class="form-group">
+          <label>เบอร์ติดต่อ <span class="req">*</span></label>
+          <input type="tel" id="phone" placeholder="กรอกเบอร์ติดต่อ">
+        </div>
+
+        <div class="form-group">
+          <label>รายละเอียดงาน <span class="req">*</span></label>
+          <input type="text" id="empId" placeholder="ระบุรายละเอียดงาน">
+        </div>
+
+        <div class="form-group">
+          <label>วันที่ใช้งาน <span class="req">*</span></label>
+          <input type="date" id="bookDate">
+        </div>
+
+        <div class="form-group">
+          <label>ช่วงเวลา <span class="req">*</span> <small style="color:var(--muted)">(08:30 – 24:00)</small></label>
+          <div class="time-row">
+            <input type="time" id="startTime" min="08:30" max="24:00" step="1800">
+            <input type="time" id="endTime" min="08:30" max="24:00" step="1800">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="addBooking()">✅ ยืนยันการจอง</button>
+      </div>
+    </div>
+
+    <!-- Right: Timeline + List -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <!-- Timeline -->
+      <div class="card">
+        <div class="timeline-header">
+          <div class="card-title" style="margin:0">ไทม์ไลน์วันนี้</div>
+          <div style="font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace" id="todayLabel"></div>
+        </div>
+        <div class="hour-labels" id="hourLabels"></div>
+        <div class="timeline-wrap">
+          <div class="timeline" id="timeline">
+            <div id="now-line" style="display:none"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap" id="forkLegend"></div>
+      </div>
+
+      <!-- Booking list -->
+      <div class="card">
+        <div class="timeline-header">
+          <div class="card-title" style="margin:0">รายการจอง</div>
+          <span class="badge" id="countBadge">0</span>
+        </div>
+        <div id="filterWrap" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button onclick="setFilter('all')" id="f-all" class="filter-btn active-filter" style="background:var(--accent);color:#000;border:none;padding:5px 14px;border-radius:20px;font-size:12px;font-family:'Sarabun',sans-serif;cursor:pointer;font-weight:600">ทั้งหมด</button>
+          <button onclick="setFilter('Hiab-3T')" id="f-Hiab-3T" class="filter-btn" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border);padding:5px 14px;border-radius:20px;font-size:12px;font-family:'Sarabun',sans-serif;cursor:pointer">Hiab 3T</button>
+          <button onclick="setFilter('Hiab-5T')" id="f-Hiab-5T" class="filter-btn" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border);padding:5px 14px;border-radius:20px;font-size:12px;font-family:'Sarabun',sans-serif;cursor:pointer">Hiab 5T</button>
+        </div>
+        <div class="booking-list" id="bookingList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const DB = "https://hiab-booking-default-rtdb.asia-southeast1.firebasedatabase.app";
+const WORK_START = 8.5, WORK_END = 24, TOTAL_HOURS = 15.5;
+const FORK_COLORS = { 'Hiab-3T': '#f59e0b', 'Hiab-5T': '#38bdf8' };
+let bookings = [], currentFilter = 'all';
+
+async function fbGet(path) {
+  const r = await fetch(`${DB}/${path}.json`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function fbPost(path, data) {
+  const r = await fetch(`${DB}/${path}.json`, {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function fbDelete(path) {
+  const r = await fetch(`${DB}/${path}.json`, { method: 'DELETE' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+}
+
+async function fetchBookings() {
+  try {
+    const data = await fbGet('bookings');
+    bookings = data ? Object.entries(data).map(([k,v]) => ({...v, fbKey:k})) : [];
+    renderAll();
+    setStatus('🟢', 'เชื่อมต่อแล้ว');
+  } catch(e) {
+    setStatus('🔴', 'ไม่มีสัญญาณ — ' + e.message);
+  }
+}
+
+function setStatus(icon, text) {
+  const el = document.getElementById('connStatus');
+  if (el) el.innerHTML = `${icon} <span style="font-size:11px">${text}</span>`;
+}
+
+function init() {
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  document.getElementById('bookDate').value = `${yyyy}-${mm}-${dd}`;
+  document.getElementById('bookDate').min   = `${yyyy}-${mm}-${dd}`;
+  buildHourLabels(); buildLegend(); updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(renderTimeline, 60000);
+  document.getElementById('bookingList').innerHTML =
+    '<div class="empty-state"><div class="icon" style="animation:spin 1s linear infinite">⏳</div>กำลังโหลด...</div>';
+  fetchBookings();
+  setInterval(fetchBookings, 5000);
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const days   = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  document.getElementById('dateDisplay').textContent =
+    `${days[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()+543}`;
+  document.getElementById('todayLabel').textContent =
+    `${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
+  renderNowLine(now);
+}
+
+function buildHourLabels() {
+  const wrap = document.getElementById('hourLabels'); wrap.innerHTML = '';
+  for (let h = WORK_START; h <= WORK_END; h += 0.5) {
+    const hh = Math.floor(h), mm = h%1===0?'00':'30';
+    const el = document.createElement('div');
+    el.className = 'hour-label'; el.style.flex = '1';
+    // แสดงเฉพาะชั่วโมงเต็มที่หารด้วย 2 ลงตัว และ 08:30 เป็น start
+    const isWhole = h%1===0;
+    const isEven = isWhole && hh%2===0;
+    const isStart = h===WORK_START;
+    if (isStart || isEven) {
+      el.textContent = isStart ? '08:30' : `${String(hh).padStart(2,'0')}`;
+      el.style.color = 'var(--text)';
+      el.style.opacity = '0.7';
+    }
+    wrap.appendChild(el);
+  }
+}
+
+function buildLegend() {
+  const wrap = document.getElementById('forkLegend'); wrap.innerHTML = '';
+  for (const [id, color] of Object.entries(FORK_COLORS)) {
+    const el = document.createElement('div');
+    el.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)';
+    el.innerHTML = `<span style="width:12px;height:12px;border-radius:3px;background:${color};display:inline-block"></span>${id.replace('-',' ')}`;
+    wrap.appendChild(el);
+  }
+}
+
+async function addBooking() {
+  const name=document.getElementById('name').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  const empId=document.getElementById('empId').value.trim();
+  const date=document.getElementById('bookDate').value;
+  const startStr=document.getElementById('startTime').value;
+  const endStr=document.getElementById('endTime').value;
+  const forkId=document.querySelector('input[name="forkID"]:checked').value;
+
+  if (!name)              return showToast('กรุณากรอกชื่อ-หน่วยงาน','error');
+  if (!phone)             return showToast('กรุณากรอกเบอร์ติดต่อ','error');
+  if (!empId)             return showToast('กรุณากรอกรายละเอียดงาน','error');
+  if (!date)              return showToast('กรุณาเลือกวันที่','error');
+  if (!startStr||!endStr) return showToast('กรุณาระบุช่วงเวลา','error');
+
+  const start=timeToHours(startStr), end=timeToHours(endStr);
+  if (start<WORK_START) return showToast('เวลาเริ่มต้นต้องไม่ก่อน 08:30','error');
+  if (end>WORK_END)     return showToast('เวลาสิ้นสุดต้องไม่เกิน 24:00','error');
+  if (end<=start)       return showToast('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น','error');
+
+  const conflict = bookings.find(b => b.date===date && start<b.end && end>b.start);
+  if (conflict) return showToast(
+    `มีการจอง ${conflict.forkId.replace('-',' ')} ช่วง ${hoursToStr(conflict.start)}–${hoursToStr(conflict.end)} แล้ว`,'error');
+
+  // ตรวจสอบวันไม่พร้อม
+  const unavailDates = getUnavailDates(forkId);
+  if (unavailDates.includes(date)) return showToast(
+    `${forkId.replace('-',' ')} ไม่พร้อมให้บริการวันที่ ${date.split('-').reverse().join('/')}`,'error');
+
+  try {
+    await fbPost('bookings', {name,phone,empId,date,forkId,start,end,createdAt:Date.now()});
+    ['name','phone','empId','startTime','endTime'].forEach(id=>document.getElementById(id).value='');
+    showToast(`จอง ${forkId.replace('-',' ')} สำเร็จ ✅`,'success');
+    fetchBookings();
+  } catch(e) { showToast('บันทึกไม่สำเร็จ: '+e.message,'error'); }
+}
+
+async function cancelBooking(fbKey) {
+  if (!confirm('ยืนยันการยกเลิกการจอง?')) return;
+  try {
+    await fbDelete('bookings/'+fbKey);
+    showToast('ยกเลิกการจองแล้ว','success');
+    fetchBookings();
+  } catch(e) { showToast('ยกเลิกไม่สำเร็จ: '+e.message,'error'); }
+}
+
+function renderAll() {
+  renderTimeline(); renderList();
+  document.getElementById('countBadge').textContent = bookings.length;
+}
+
+function renderTimeline() {
+  const tl = document.getElementById('timeline');
+  tl.querySelectorAll('.booking-block,.timeline-tick').forEach(el=>el.remove());
+  const today=new Date();
+  const dateStr=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const tlWidth=tl.offsetWidth||600;
+
+  // Draw vertical grid lines every 2 hours
+  for (let h = WORK_START; h <= WORK_END; h += 0.5) {
+    const isWhole = h%1===0;
+    const isEven  = isWhole && Math.floor(h)%2===0;
+    const isStart = h===WORK_START;
+    if (!isStart && !isEven) continue;
+    const tick = document.createElement('div');
+    tick.className = 'timeline-tick' + (isEven ? ' major' : '');
+    tick.style.left = `${((h-WORK_START)/TOTAL_HOURS)*tlWidth}px`;
+    tl.appendChild(tick);
+  }
+
+  bookings.filter(b=>b.date===dateStr).forEach(b => {
+    const left=((b.start-WORK_START)/TOTAL_HOURS)*tlWidth;
+    const width=((b.end-b.start)/TOTAL_HOURS)*tlWidth;
+    const el=document.createElement('div');
+    el.className='booking-block';
+    el.style.left=`${left}px`; el.style.width=`${Math.max(width,20)}px`;
+    el.style.background=FORK_COLORS[b.forkId]||'#f59e0b';
+    el.innerHTML=`<span class="block-text">${b.name}</span>`;
+    el.title=`${b.forkId.replace('-',' ')} | ${b.name} | ${hoursToStr(b.start)}–${hoursToStr(b.end)}`;
+    tl.appendChild(el);
+  });
+  renderNowLine(today);
+}
+
+function renderNowLine(now) {
+  const line=document.getElementById('now-line');
+  const h=now.getHours()+now.getMinutes()/60;
+  if (h<WORK_START||h>WORK_END){line.style.display='none';return;}
+  const tlWidth=document.getElementById('timeline').offsetWidth||600;
+  line.style.display='block';
+  line.style.left=`${((h-WORK_START)/TOTAL_HOURS)*tlWidth}px`;
+}
+
+function renderList() {
+  const list=document.getElementById('bookingList');
+  let filtered=currentFilter==='all'?bookings:bookings.filter(b=>b.forkId===currentFilter);
+  filtered=[...filtered].sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
+  if (!filtered.length){list.innerHTML='<div class="empty-state"><div class="icon">🏗️</div>ยังไม่มีการจอง</div>';return;}
+  list.innerHTML='';
+  filtered.forEach(b => {
+    const el=document.createElement('div'); el.className='booking-item';
+    const phoneNum = b.phone ? b.phone.replace(/[-\s]/g,'') : '';
+    if (phoneNum) {
+      el.style.cursor = 'pointer';
+      el.title = `โทร ${b.phone}`;
+      el.onclick = () => { window.location.href = 'tel:' + phoneNum; };
+    }
+    el.innerHTML=`
+      <div class="booking-color" style="background:${FORK_COLORS[b.forkId]}"></div>
+      <div class="booking-info">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <div class="booking-name">${esc(b.name)}</div>
+          <span style="background:${FORK_COLORS[b.forkId]}22;color:${FORK_COLORS[b.forkId]};border:1px solid ${FORK_COLORS[b.forkId]}55;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600;">${b.forkId.replace('-',' ')}</span>
+        </div>
+        <div class="booking-desc">${esc(b.empId)}${b.phone ? ' · 📞 '+esc(b.phone) : ''}</div>
+        <div class="booking-time-row">
+          <span class="time-pill">🕐 ${hoursToStr(b.start)} – ${hoursToStr(b.end)}</span>
+          <span class="date-pill">📅 ${formatDate(b.date)}</span>
+          ${phoneNum ? `<span style="background:rgba(34,197,94,0.12);color:#22c55e;border:1px solid rgba(34,197,94,0.3);border-radius:20px;padding:2px 8px;font-size:10px;font-weight:600;">📞 โทรเลย</span>` : ''}
+        </div>
+      </div>
+      <button class="cancel-btn" onclick="event.stopPropagation();cancelBooking('${b.fbKey}')">ยกเลิก</button>`;
+    list.appendChild(el);
+  });
+}
+
+function setFilter(f) {
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(btn=>{
+    btn.style.background='var(--surface2)';btn.style.color='var(--muted)';
+    btn.style.border='1px solid var(--border)';btn.style.fontWeight='400';
+  });
+  const active=document.getElementById(`f-${f}`);
+  if(active){active.style.background='var(--accent)';active.style.color='#000';active.style.border='none';active.style.fontWeight='600';}
+  renderList();
+}
+
+function timeToHours(str){const[h,m]=str.split(':').map(Number);return h+m/60;}
+function hoursToStr(h){const hh=Math.floor(h),mm=String(Math.round((h%1)*60)).padStart(2,'0');return `${String(hh).padStart(2,'0')}:${mm}`;}
+function formatDate(d){const[y,m,day]=d.split('-');return `${day}/${m}/${y}`;}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`show ${type}`;
+  clearTimeout(t._t);t._t=setTimeout(()=>{t.className='';},3500);
+}
+const _s=document.createElement('style');
+_s.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+document.head.appendChild(_s);
+function selectFork(val) {
+  document.querySelector('input[name="forkID"][value="'+val+'"]').checked = true;
+  document.getElementById('opt-3t').className = 'fork-option' + (val==='Hiab-3T'?' sel-3t':'');
+  document.getElementById('opt-5t').className = 'fork-option' + (val==='Hiab-5T'?' sel-5t':'');
+}
+window.addEventListener('load',init);
+window.addEventListener('resize',renderTimeline);
+</script>
+<!-- Unavailable Dates Modal -->
+<div id="unavailModal" style="
+  display:none;position:fixed;inset:0;z-index:2000;
+  background:rgba(0,0,0,0.7);
+  align-items:center;justify-content:center;
+  padding:16px;
+">
+  <div style="
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:18px;width:100%;max-width:380px;
+    padding:20px;position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  ">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <div id="unavailTitle" style="font-size:15px;font-weight:700;color:var(--text)"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">วันที่ไม่พร้อมให้บริการ</div>
+      </div>
+      <button onclick="closeUnavail()" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px;font-family:'Sarabun',sans-serif;">✕</button>
+    </div>
+
+    <!-- Add date -->
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input type="date" id="unavailDate" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px;color:var(--text);outline:none;font-family:'Sarabun',sans-serif;">
+      <button onclick="addUnavailDate()" style="
+        background:var(--accent);color:#000;border:none;
+        border-radius:8px;padding:9px 16px;font-size:14px;
+        font-weight:600;cursor:pointer;font-family:'Sarabun',sans-serif;
+        white-space:nowrap;
+      ">+ เพิ่ม</button>
+    </div>
+
+    <!-- List -->
+    <div id="unavailList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+
+    <div style="margin-top:14px;font-size:11px;color:var(--muted);text-align:center;">
+      วันที่เพิ่มจะบล็อกการจองอัตโนมัติ
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- Unavailable Dates ----
+let currentUnavailFork = '';
+
+function openUnavail(forkId) {
+  currentUnavailFork = forkId;
+  const label = forkId === 'Hiab-3T' ? '🟡 Hiab 3T' : '🔵 Hiab 5T';
+  document.getElementById('unavailTitle').textContent = label;
+  // default to today
+  const t = new Date();
+  document.getElementById('unavailDate').value =
+    `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+  renderUnavailList();
+  const m = document.getElementById('unavailModal');
+  m.style.display = 'flex';
+}
+
+function closeUnavail() {
+  document.getElementById('unavailModal').style.display = 'none';
+}
+
+// Close on backdrop click
+document.getElementById('unavailModal').addEventListener('click', function(e) {
+  if (e.target === this) closeUnavail();
+});
+
+function getUnavailKey(forkId) { return 'unavail_' + forkId; }
+
+function getUnavailDates(forkId) {
+  try {
+    return JSON.parse(localStorage.getItem(getUnavailKey(forkId)) || '[]');
+  } catch { return []; }
+}
+
+function saveUnavailDates(forkId, dates) {
+  localStorage.setItem(getUnavailKey(forkId), JSON.stringify(dates));
+}
+
+function addUnavailDate() {
+  const d = document.getElementById('unavailDate').value;
+  if (!d) return showToast('กรุณาเลือกวันที่','error');
+  const dates = getUnavailDates(currentUnavailFork);
+  if (dates.includes(d)) return showToast('วันนี้มีอยู่แล้ว','error');
+  dates.push(d);
+  dates.sort();
+  saveUnavailDates(currentUnavailFork, dates);
+  renderUnavailList();
+  showToast('เพิ่มวันไม่พร้อมแล้ว ✅','success');
+}
+
+function removeUnavailDate(forkId, date) {
+  const dates = getUnavailDates(forkId).filter(d => d !== date);
+  saveUnavailDates(forkId, dates);
+  renderUnavailList();
+  showToast('ลบวันแล้ว','success');
+}
+
+function renderUnavailList() {
+  const list = document.getElementById('unavailList');
+  const dates = getUnavailDates(currentUnavailFork);
+  if (!dates.length) {
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">ยังไม่มีวันที่ไม่พร้อม</div>';
+    return;
+  }
+  list.innerHTML = dates.map(d => {
+    const [y,m,day] = d.split('-');
+    const dt = new Date(d);
+    const days = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+    const isPast = dt < new Date(new Date().toDateString());
+    return `<div style="
+      display:flex;align-items:center;justify-content:space-between;
+      background:var(--surface2);border:1px solid var(--border);
+      border-radius:8px;padding:8px 12px;
+      opacity:${isPast ? '0.5' : '1'};
+    ">
+      <div>
+        <span style="font-size:13px;font-weight:600;color:${isPast ? 'var(--muted)' : 'var(--text)'};">${day}/${m}/${y}</span>
+        <span style="font-size:11px;color:var(--muted);margin-left:6px;">${days[dt.getDay()]}</span>
+        ${isPast ? '<span style="font-size:10px;color:var(--muted);margin-left:4px;">(ผ่านแล้ว)</span>' : ''}
+      </div>
+      <button onclick="removeUnavailDate('${currentUnavailFork}','${d}')" style="
+        background:transparent;border:1px solid var(--border);
+        color:var(--danger);border-radius:6px;padding:3px 9px;
+        font-size:12px;cursor:pointer;font-family:'Sarabun',sans-serif;
+      ">ลบ</button>
+    </div>`;
+  }).join('');
+}
+
+// ---- Long press for mobile ----
+(function() {
+  let _timer = null;
+  const LONG = 600; // ms
+
+  function attachLongPress(id, forkId) {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    el.addEventListener('touchstart', function(e) {
+      _timer = setTimeout(() => {
+        e.preventDefault();
+        openUnavail(forkId);
+      }, LONG);
+    }, { passive: true });
+
+    el.addEventListener('touchend',   () => clearTimeout(_timer));
+    el.addEventListener('touchmove',  () => clearTimeout(_timer));
+    el.addEventListener('touchcancel',() => clearTimeout(_timer));
+  }
+
+  window.addEventListener('load', () => {
+    attachLongPress('opt-3t', 'Hiab-3T');
+    attachLongPress('opt-5t', 'Hiab-5T');
+  });
+})();
+
+</script></body>
+</html>
