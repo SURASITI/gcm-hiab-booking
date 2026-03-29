@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ตารางการใช้ห้องประชุม และนัดหมายผู้บริหารสำนักงาน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<style>
+:root{--navy:#0d1b2a;--blue:#1a73e8;--teal:#00bcd4;--green:#00c48c;--red:#ff4757;--orange:#ffa502;--gray-100:#f0f4f8;--gray-200:#e2e8f0;--gray-400:#94a3b8;--gray-600:#64748b;--text:#1e293b;--surface:#ffffff;--surface2:#f8fafc;--border:#e2e8f0;--shadow:0 4px 20px rgba(0,0,0,0.08);--radius:12px;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Sarabun',sans-serif;background:var(--gray-100);color:var(--text);min-height:100vh;}
+.topbar{background:var(--navy);color:white;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,0.3);}
+.tb-left{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;}
+.tb-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--blue),var(--teal));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.conn-status{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(255,255,255,0.08);transition:all 0.4s;}
+.conn-dot{width:8px;height:8px;border-radius:50%;background:var(--gray-400);transition:background 0.4s;flex-shrink:0;}
+.conn-status.online{color:var(--green);}.conn-status.online .conn-dot{background:var(--green);box-shadow:0 0 6px var(--green);animation:pdot 2s infinite;}
+.conn-status.offline{color:var(--red);}.conn-status.offline .conn-dot{background:var(--red);}
+.conn-status.connecting{color:var(--orange);}.conn-status.connecting .conn-dot{background:var(--orange);animation:blink 1s infinite;}
+@keyframes pdot{0%,100%{box-shadow:0 0 4px var(--green);}50%{box-shadow:0 0 10px var(--green),0 0 20px rgba(0,196,140,0.4);}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+.main{max-width:1200px;margin:0 auto;padding:24px 16px;}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+@media(max-width:700px){.stats-bar{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--surface);border-radius:var(--radius);padding:16px 18px;border:1px solid var(--border);display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);transition:transform 0.2s;}
+.stat-card:hover{transform:translateY(-2px);}
+.stat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.si-blue{background:#e8f0fe;}.si-green{background:#e6f4ea;}.si-red{background:#fce8e6;}.si-orange{background:#fff3e0;}
+.stat-num{font-size:22px;font-weight:700;line-height:1;}
+.stat-label{font-size:12px;color:var(--gray-600);margin-top:2px;}
+.content-grid{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start;}
+@media(max-width:900px){.content-grid{grid-template-columns:1fr;}}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--navy);background:var(--surface2);}
+.ch-dot{width:6px;height:6px;border-radius:50%;background:var(--blue);}
+.card-body{padding:20px;}
+.form-group{margin-bottom:14px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+label{display:block;font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.4px;}
+input,select{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:'Sarabun',sans-serif;color:var(--text);background:var(--surface);transition:border-color 0.2s,box-shadow 0.2s;outline:none;}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,115,232,0.12);}
+input::placeholder{color:var(--gray-400);}
+.dt-block{background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;}
+.dt-label{font-size:11px;font-weight:700;color:var(--gray-600);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;}
+.eq-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.eq-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all 0.15s;font-size:13px;user-select:none;background:var(--surface);}
+.eq-item:hover{border-color:var(--blue);background:#f0f6ff;}
+.eq-item.checked{border-color:var(--blue);background:#e8f0fe;color:var(--blue);font-weight:600;}
+.eq-item input{display:none;}
+.btn-submit{width:100%;padding:14px;background:linear-gradient(135deg,var(--blue),#1557b0);color:white;border:none;border-radius:8px;font-size:15px;font-weight:700;font-family:'Sarabun',sans-serif;cursor:pointer;transition:all 0.2s;margin-top:6px;box-shadow:0 4px 12px rgba(26,115,232,0.35);}
+.btn-submit:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(26,115,232,0.45);}
+.btn-submit.edit-mode{background:linear-gradient(135deg,#f97316,#c2410c);box-shadow:0 4px 12px rgba(249,115,22,0.35);}
+.btn-cancel{width:100%;padding:10px;background:transparent;color:var(--gray-600);border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Sarabun',sans-serif;cursor:pointer;margin-top:8px;transition:all 0.2s;display:none;}
+.btn-cancel.visible{display:block;}
+.filter-bar{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--surface2);}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1.5px solid var(--border);background:white;font-size:12px;font-family:'Sarabun',sans-serif;font-weight:600;cursor:pointer;transition:all 0.15s;color:var(--gray-600);}
+.filter-btn.active{background:var(--navy);color:white;border-color:var(--navy);}
+.filter-search{margin-left:auto;padding:6px 12px;border:1.5px solid var(--border);border-radius:20px;font-size:13px;font-family:'Sarabun',sans-serif;width:180px;outline:none;}
+.filter-search:focus{border-color:var(--blue);}
+.booking-list{padding:12px 16px;max-height:700px;overflow-y:auto;}
+.booking-list::-webkit-scrollbar{width:5px;}
+.booking-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.booking-item{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;transition:all 0.2s;animation:slideIn 0.3s ease;}
+.booking-item:hover{border-color:#b0c4de;box-shadow:0 4px 16px rgba(0,0,0,0.08);}
+.s-ready{border-left:6px solid var(--green);background:linear-gradient(to right,rgba(0,196,140,0.06),transparent 60%);}
+.s-notready{border-left:6px solid var(--red);background:linear-gradient(to right,rgba(255,71,87,0.06),transparent 60%);}
+.s-pending{border-left:6px solid var(--orange);background:linear-gradient(to right,rgba(255,165,2,0.04),transparent 60%);}
+.being-edited{border-color:var(--orange)!important;box-shadow:0 0 0 3px rgba(255,165,2,0.2);}
+.item-head{display:flex;align-items:flex-start;justify-content:space-between;padding:12px 14px 8px;gap:8px;}
+.item-topic{font-size:14px;font-weight:700;color:var(--navy);line-height:1.4;flex:1;}
+.room-badge{background:#e8f0fe;color:#1967d2;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;}
+.item-body{padding:0 14px 10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+@media(max-width:600px){.item-body{grid-template-columns:1fr;}}
+.ir{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--gray-600);margin-top:4px;}
+.ir .ii{font-size:13px;flex-shrink:0;margin-top:1px;}
+.dt-disp{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:var(--navy);background:var(--surface2);padding:3px 8px;border-radius:5px;display:inline-block;}
+.eq-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.eq-tag{background:#f1f3f4;border:1px solid #e0e0e0;padding:2px 6px;border-radius:4px;font-size:10px;color:var(--gray-600);}
+.item-foot{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--surface2);border-top:1px solid var(--border);gap:8px;flex-wrap:wrap;}
+.st-btns{display:flex;gap:6px;}
+.sbtn{padding:7px 16px;border-radius:6px;border:2px solid var(--border);background:white;font-size:12px;font-weight:700;font-family:'Sarabun',sans-serif;cursor:pointer;transition:all 0.15s;color:var(--gray-600);}
+.sbtn.ready{border-color:var(--green);color:var(--green);background:#f0fff8;}
+.sbtn.ready.active{background:var(--green);color:white;box-shadow:0 3px 10px rgba(0,196,140,0.4);}
+.sbtn.ready:hover{background:var(--green);color:white;}
+.sbtn.notready{border-color:var(--red);color:var(--red);background:#fff5f5;}
+.sbtn.notready.active{background:var(--red);color:white;box-shadow:0 3px 10px rgba(255,71,87,0.4);}
+.sbtn.notready:hover{background:var(--red);color:white;}
+.act-btns{display:flex;gap:5px;align-items:center;}
+.abtn{padding:5px 12px;border-radius:5px;border:1.5px solid var(--border);background:white;font-size:11px;font-family:'Sarabun',sans-serif;cursor:pointer;transition:all 0.15s;font-weight:600;color:var(--gray-600);}
+.abtn.del{color:var(--red);border-color:#fecaca;}.abtn.del:hover{background:#fff0f0;}
+.abtn.edit:hover{border-color:var(--blue);color:var(--blue);background:#f0f6ff;}
+.link-badge{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-size:11px;font-weight:600;text-decoration:none;border:1.5px solid #b6d0f7;padding:3px 8px;border-radius:5px;background:#f0f6ff;transition:all 0.15s;}
+.link-badge:hover{background:var(--blue);color:white;border-color:var(--blue);}
+.empty-state{text-align:center;padding:60px 20px;color:var(--gray-400);}
+.empty-state .ei{font-size:48px;margin-bottom:12px;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--navy);color:white;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;z-index:1000;transition:transform 0.3s ease;box-shadow:0 8px 24px rgba(0,0,0,0.25);white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.green{background:#166534;}.toast.red{background:#991b1b;}
+.live-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(0,196,140,0.12);color:var(--green);padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;border:1px solid rgba(0,196,140,0.3);}
+.live-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pdot 2s infinite;}
+@media(max-width:480px){.topbar{padding:0 14px;}.tb-left{font-size:13px;}.conn-status span{display:none;}.main{padding:14px 10px;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-left">
+    <div class="tb-icon">📋</div>
+    <span>ตารางการใช้ห้องประชุม และนัดหมายผู้บริหารสำนักงาน</span>
+  </div>
+  <div class="conn-status connecting" id="connStatus">
+    <div class="conn-dot"></div>
+    <span id="connText">กำลังเชื่อมต่อ...</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-icon si-blue">📅</div><div><div class="stat-num" id="statTotal">0</div><div class="stat-label">รายการทั้งหมด</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-green">✅</div><div><div class="stat-num" id="statReady">0</div><div class="stat-label">พร้อมแล้ว</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-orange">⏳</div><div><div class="stat-num" id="statPending">0</div><div class="stat-label">รอดำเนินการ</div></div></div>
+    <div class="stat-card"><div class="stat-icon si-red">❌</div><div><div class="stat-num" id="statNotReady">0</div><div class="stat-label">ไม่พร้อม</div></div></div>
+  </div>
+
+  <div class="content-grid">
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <div class="ch-dot"></div>
+          <span id="formTitle">จองห้องประชุม</span>
+          <div id="liveBadge" class="live-badge" style="margin-left:auto;display:none;"><div class="dot"></div> LIVE</div>
+        </div>
+        <div class="card-body">
+          <input type="hidden" id="editKey">
+          <div class="form-group">
+            <label>🏢 ห้องประชุม</label>
+            <select id="room"><option>ห้องประชุม 202</option><option>ห้องประชุม 201</option><option>ห้องประชุม 301</option></select>
+          </div>
+          <div class="form-group">
+            <label>📡 รูปแบบการประชุม</label>
+            <select id="meetingType"><option>Microsoft Team (Online)</option><option>Webbex (Online)</option><option>ใช้ห้องประชุม (Onsite)</option></select>
+          </div>
+          <div class="form-group">
+            <label>📌 หัวข้อการประชุม / นัดหมาย</label>
+            <input type="text" id="topic" placeholder="พิมพ์หัวข้อการประชุม...">
+          </div>
+          <div class="dt-block">
+            <div class="dt-label">⏰ ช่วงเวลา</div>
+            <div class="form-row" style="margin-bottom:8px;">
+              <div><label>วันที่เริ่ม</label><input type="date" id="startDate"></div>
+              <div><label>เวลาเริ่ม</label><input type="time" id="startTime"></div>
+            </div>
+            <div class="form-row">
+              <div><label>วันที่สิ้นสุด</label><input type="date" id="endDate"></div>
+              <div><label>เวลาสิ้นสุด</label><input type="time" id="endTime"></div>
+            </div>
+          </div>
+          <div class="form-row" style="margin-bottom:14px;">
+            <div class="form-group" style="margin:0"><label>👤 ผู้จอง</label><input type="text" id="owner" placeholder="ระบุชื่อผู้จอง"></div>
+            <div class="form-group" style="margin:0"><label>👥 ผู้เข้าร่วม</label><input type="text" id="participants" placeholder="ระบุชื่อผู้เข้าร่วม"></div>
+          </div>
+          <div class="form-group">
+            <label>🔧 อุปกรณ์ที่ต้องการใช้</label>
+            <div class="eq-grid">
+              <label class="eq-item" onclick="toggleEq(event,this)"><input type="checkbox" value="ไมค์"><span>🎤</span> ไมค์</label>
+              <label class="eq-item" onclick="toggleEq(event,this)"><input type="checkbox" value="เครื่องเสียง"><span>🔊</span> เครื่องเสียง</label>
+              <label class="eq-item" onclick="toggleEq(event,this)"><input type="checkbox" value="จอโปรเจ็คเตอร์"><span>📽️</span> โปรเจ็คเตอร์</label>
+              <label class="eq-item" onclick="toggleEq(event,this)"><input type="checkbox" value="คอมพิวเตอร์"><span>💻</span> คอมพิวเตอร์</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>🔗 Link การประชุม (URL)</label>
+            <input type="text" id="link" placeholder="https://...">
+          </div>
+          <button class="btn-submit" id="submitBtn" onclick="saveBooking()">✅ บันทึกข้อมูลการจอง</button>
+          <button class="btn-cancel" id="cancelBtn" onclick="resetForm()">↩ ยกเลิกการแก้ไข</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="setFilter(this,'all')">ทั้งหมด</button>
+          <button class="filter-btn" onclick="setFilter(this,'pending')">รอดำเนินการ</button>
+          <button class="filter-btn" onclick="setFilter(this,'ready')">พร้อมแล้ว</button>
+          <button class="filter-btn" onclick="setFilter(this,'not_ready')">ไม่พร้อม</button>
+          <input class="filter-search" type="text" placeholder="🔍 ค้นหา..." id="searchInput" oninput="renderList()">
+          <button onclick="exportExcel()" style="margin-left:auto;display:flex;align-items:center;gap:6px;padding:7px 16px;background:#1d6f42;color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:'Sarabun',sans-serif;cursor:pointer;transition:all 0.15s;box-shadow:0 2px 8px rgba(29,111,66,0.3);" onmouseover="this.style.background='#155232'" onmouseout="this.style.background='#1d6f42'">
+            📥 ดาวน์โหลด Excel
+          </button>
+        </div>
+        <div class="booking-list" id="bookingList">
+          <div class="empty-state"><div class="ei">📂</div><p>กำลังโหลดข้อมูล...</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== ใส่ Firebase Config ของคุณที่นี่ =====
+var firebaseConfig = {
+  apiKey: "AIzaSyC4rDatugwz11x5iehaOyNLjQCttJvHPo8",
+  authDomain: "admincourt-meeting-cf465.firebaseapp.com",
+  databaseURL: "https://admincourt-meeting-cf465-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "admincourt-meeting-cf465",
+  storageBucket: "admincourt-meeting-cf465.firebasestorage.app",
+  messagingSenderId: "880388476369",
+  appId: "1:880388476369:web:b61c725b450ba69a4e24f0"
+};
+// =============================================
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+var bookingsRef = db.ref('bookings');
+var allData = [];
+var currentFilter = 'all';
+
+// Real-time connection status
+db.ref('.info/connected').on('value', function(snap) {
+  var el = document.getElementById('connStatus');
+  var txt = document.getElementById('connText');
+  var live = document.getElementById('liveBadge');
+  if (snap.val() === true) {
+    el.className = 'conn-status online';
+    txt.textContent = 'เชื่อมต่อแล้ว (Real-time)';
+    live.style.display = 'inline-flex';
+    showToast('🟢 เชื่อมต่อ Firebase สำเร็จ', 'green');
+  } else {
+    el.className = 'conn-status offline';
+    txt.textContent = 'ขาดการเชื่อมต่อ';
+    live.style.display = 'none';
+    showToast('🔴 ขาดการเชื่อมต่อกับ Firebase', 'red');
+  }
+});
+
+// Real-time data
+bookingsRef.on('value', function(snapshot) {
+  var raw = snapshot.val();
+  if (raw) {
+    allData = Object.keys(raw).map(function(k){ return Object.assign({id:k}, raw[k]); });
+    allData.sort(function(a,b){ return new Date(a.start) - new Date(b.start); });
+  } else {
+    allData = [];
+  }
+  updateStats();
+  renderList();
+});
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = allData.length;
+  document.getElementById('statReady').textContent = allData.filter(function(d){return d.status==='ready';}).length;
+  document.getElementById('statPending').textContent = allData.filter(function(d){return d.status==='pending';}).length;
+  document.getElementById('statNotReady').textContent = allData.filter(function(d){return d.status==='not_ready';}).length;
+}
+
+function setFilter(el, filter) {
+  document.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active');});
+  el.classList.add('active');
+  currentFilter = filter;
+  renderList();
+}
+
+function renderList() {
+  var search = (document.getElementById('searchInput').value || '').toLowerCase();
+  var editKey = document.getElementById('editKey').value;
+  var items = allData.filter(function(item) {
+    if (currentFilter !== 'all' && item.status !== currentFilter) return false;
+    if (search && !item.topic.toLowerCase().includes(search) && !(item.owner||'').toLowerCase().includes(search)) return false;
+    return true;
+  });
+  var list = document.getElementById('bookingList');
+  if (items.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="ei">🗓️</div><p>ไม่มีรายการที่ตรงกัน</p></div>';
+    return;
+  }
+  var html = items.map(function(item) {
+    var sDate = new Date(item.start);
+    var eDateObj = item.end ? new Date(item.end) : null;
+    var dateStr = sDate.toLocaleDateString('th-TH', {day:'numeric',month:'short',year:'2-digit'});
+    var startT = sDate.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false});
+    var endT = eDateObj ? eDateObj.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false}) : '';
+    var timeStr = endT ? startT+' - '+endT : startT;
+    var eqHtml = (item.equipments||[]).map(function(e){return '<span class="eq-tag">'+e+'</span>';}).join('');
+    var sc = item.status==='ready'?'s-ready':item.status==='not_ready'?'s-notready':'s-pending';
+    var statusLabel = item.status==='ready'
+      ? '<span style="display:inline-flex;align-items:center;gap:4px;background:#00c48c;color:white;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;">✅ พร้อมแล้ว</span>'
+      : item.status==='not_ready'
+      ? '<span style="display:inline-flex;align-items:center;gap:4px;background:#ff4757;color:white;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;">❌ ไม่พร้อม</span>'
+      : '<span style="display:inline-flex;align-items:center;gap:4px;background:#ffa502;color:white;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;">⏳ รอดำเนินการ</span>';
+    var ed = item.id===editKey?'being-edited':'';
+    var id = item.id;
+    return '<div class="booking-item '+sc+' '+ed+'" id="item-'+id+'">' +
+      '<div class="item-head"><div class="item-topic">'+item.topic+'</div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;">'+statusLabel+'<div class="room-badge">'+item.room+'</div></div></div>' +
+      '<div class="item-body">' +
+        '<div>' +
+          '<div class="ir"><span class="ii">👤</span><span><b>ผู้จอง:</b> '+(item.owner||'-')+'</span></div>' +
+          '<div class="ir"><span class="ii">👥</span><span><b>ผู้ร่วม:</b> '+(item.participants||'-')+'</span></div>' +
+          '<div class="ir"><span class="ii">📡</span><span>'+(item.type||'-')+'</span></div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="ir"><span class="ii">📅</span><span>'+dateStr+'</span></div>' +
+          '<div class="ir"><span class="ii">⏰</span><span class="dt-disp">'+timeStr+' น.</span></div>' +
+          (eqHtml?'<div class="eq-tags">'+eqHtml+'</div>':'') +
+        '</div>' +
+      '</div>' +
+      '<div class="item-foot">' +
+        '<div class="st-btns">' +
+          '<button class="sbtn ready '+(item.status==='ready'?'active':'')+'" onclick="updateStatus(\''+id+'\',\'ready\')">✅ พร้อม</button>' +
+          '<button class="sbtn notready '+(item.status==='not_ready'?'active':'')+'" onclick="updateStatus(\''+id+'\',\'not_ready\')">❌ ไม่พร้อม</button>' +
+        '</div>' +
+        '<div class="act-btns">' +
+          (item.link?'<a href="'+item.link+'" target="_blank" class="link-badge">🔗 เข้าประชุม</a>':'') +
+          '<button class="abtn edit" onclick="editData(\''+id+'\')">✏️ แก้ไข</button>' +
+          '<button class="abtn del" onclick="deleteData(\''+id+'\')">🗑️ ลบ</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  list.innerHTML = html;
+}
+
+function saveBooking() {
+  var key = document.getElementById('editKey').value;
+  var sDate = document.getElementById('startDate').value;
+  var sTime = document.getElementById('startTime').value;
+  var topic = document.getElementById('topic').value.trim();
+  if (!sDate || !sTime || !topic) { showToast('⚠️ กรุณากรอกข้อมูลให้ครบถ้วน','red'); return; }
+  var eDate = document.getElementById('endDate').value;
+  var eTime = document.getElementById('endTime').value;
+  var existStatus = 'pending';
+  if (key) { var ex = allData.find(function(d){return d.id===key;}); if(ex) existStatus = ex.status; }
+  var data = {
+    room: document.getElementById('room').value,
+    type: document.getElementById('meetingType').value,
+    topic: topic,
+    owner: document.getElementById('owner').value || '-',
+    participants: document.getElementById('participants').value || '-',
+    start: sDate+'T'+sTime,
+    end: (eDate && eTime) ? eDate+'T'+eTime : '',
+    equipments: Array.from(document.querySelectorAll('.eq-item input:checked')).map(function(cb){return cb.value;}),
+    link: document.getElementById('link').value.trim(),
+    status: key ? existStatus : 'pending',
+    updatedAt: Date.now()
+  };
+  if (key) {
+    bookingsRef.child(key).update(data).then(function(){ showToast('✅ อัปเดตข้อมูลสำเร็จ','green'); resetForm(); });
+  } else {
+    data.createdAt = Date.now();
+    bookingsRef.push(data).then(function(){ showToast('✅ บันทึกการจองสำเร็จ','green'); resetForm(); });
+  }
+}
+
+function updateStatus(id, ns) {
+  bookingsRef.child(id).update({status: ns});
+}
+
+function editData(id) {
+  var item = allData.find(function(d){return d.id===id;});
+  if (!item) return;
+  var sp = item.start.split('T'), ep = item.end ? item.end.split('T') : ['',''];
+  document.getElementById('editKey').value = id;
+  document.getElementById('startDate').value = sp[0];
+  document.getElementById('startTime').value = sp[1];
+  document.getElementById('endDate').value = ep[0];
+  document.getElementById('endTime').value = ep[1];
+  document.getElementById('topic').value = item.topic;
+  document.getElementById('owner').value = item.owner;
+  document.getElementById('participants').value = item.participants;
+  document.getElementById('link').value = item.link || '';
+  document.getElementById('room').value = item.room;
+  document.getElementById('meetingType').value = item.type;
+  document.querySelectorAll('.eq-item').forEach(function(el){
+    var cb = el.querySelector('input');
+    var on = (item.equipments||[]).includes(cb.value);
+    cb.checked = on; el.classList.toggle('checked', on);
+  });
+  document.getElementById('submitBtn').textContent = '💾 บันทึกการแก้ไข';
+  document.getElementById('submitBtn').classList.add('edit-mode');
+  document.getElementById('cancelBtn').classList.add('visible');
+  document.getElementById('formTitle').textContent = 'แก้ไขการจอง';
+  renderList();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function deleteData(id) {
+  if (!confirm('ยืนยันการลบรายการนี้?')) return;
+  bookingsRef.child(id).remove().then(function(){ showToast('🗑️ ลบรายการสำเร็จ','red'); });
+  if (document.getElementById('editKey').value === id) resetForm();
+}
+
+function resetForm() {
+  document.getElementById('editKey').value = '';
+  ['topic','owner','participants','link','startDate','startTime','endDate','endTime'].forEach(function(id){ document.getElementById(id).value=''; });
+  var today = new Date().toISOString().split('T')[0];
+  document.getElementById('startDate').value = today;
+  document.getElementById('endDate').value = today;
+  document.querySelectorAll('.eq-item').forEach(function(el){ el.querySelector('input').checked=false; el.classList.remove('checked'); });
+  document.getElementById('submitBtn').textContent = '✅ บันทึกข้อมูลการจอง';
+  document.getElementById('submitBtn').classList.remove('edit-mode');
+  document.getElementById('cancelBtn').classList.remove('visible');
+  document.getElementById('formTitle').textContent = 'จองห้องประชุม';
+  renderList();
+}
+
+function toggleEq(e, el) {
+  e.preventDefault();
+  var cb = el.querySelector('input');
+  cb.checked = !cb.checked;
+  el.classList.toggle('checked', cb.checked);
+}
+
+var toastTimer;
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' '+type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className='toast'; }, 3000);
+}
+
+function exportExcel() {
+  if (!allData || allData.length === 0) {
+    showToast('⚠️ ไม่มีข้อมูลสำหรับดาวน์โหลด', 'error');
+    return;
+  }
+
+  var statusMap = { ready: 'พร้อมแล้ว', not_ready: 'ไม่พร้อม', pending: 'รอดำเนินการ' };
+
+  // Build CSV with BOM for Thai characters in Excel
+  var bom = '\uFEFF';
+  var headers = ['ห้องประชุม','รูปแบบการประชุม','หัวข้อการประชุม','ผู้จอง','ผู้เข้าร่วม','วันที่เริ่ม','เวลาเริ่ม','วันที่สิ้นสุด','เวลาสิ้นสุด','อุปกรณ์','Link','สถานะ'];
+
+  var rows = allData.map(function(item) {
+    var s = new Date(item.start);
+    var e = item.end ? new Date(item.end) : null;
+    var startDate = s.toLocaleDateString('th-TH', {day:'2-digit',month:'2-digit',year:'numeric'});
+    var startTime = s.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'});
+    var endDate = e ? e.toLocaleDateString('th-TH', {day:'2-digit',month:'2-digit',year:'numeric'}) : '';
+    var endTime = e ? e.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}) : '';
+    var eq = (item.equipments||[]).join(', ');
+    var status = statusMap[item.status] || 'รอดำเนินการ';
+
+    return [
+      item.room||'',
+      item.type||'',
+      item.topic||'',
+      item.owner||'',
+      item.participants||'',
+      startDate,
+      startTime,
+      endDate,
+      endTime,
+      eq,
+      item.link||'',
+      status
+    ].map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(',');
+  });
+
+  var csv = bom + headers.map(function(h){ return '"'+h+'"'; }).join(',') + '\n' + rows.join('\n');
+  var blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  var now = new Date();
+  var fname = 'ตารางประชุม_' + now.getFullYear() + ('0'+(now.getMonth()+1)).slice(-2) + ('0'+now.getDate()).slice(-2) + '.csv';
+  a.href = url;
+  a.download = fname;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 ดาวน์โหลด Excel สำเร็จ (' + allData.length + ' รายการ)');
+}
+
+window.onload = function() {
+  var today = new Date().toISOString().split('T')[0];
+  document.getElementById('startDate').value = today;
+  document.getElementById('endDate').value = today;
+};
+</script>
+</body>
+</html>
